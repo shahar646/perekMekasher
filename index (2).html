@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>אפיון שפה — לומדה אינטראקטיבית</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;600;700&family=Heebo:wght@300;400;700;900&display=swap');
+
+  :root {
+    --paper: #f5f0e8;
+    --line-color: #c8d4e0;
+    --ink: #1a1a2e;
+    --ink-light: #4a5568;
+    --glass: rgba(255,255,255,0.55);
+    --glass-border: rgba(255,255,255,0.8);
+    --accent-yellow: #ffd93d;
+    --accent-pink: #ff6b9d;
+    --accent-mint: #4ecdc4;
+    --accent-lavender: #a78bfa;
+    --accent-orange: #ff9a3c;
+    --shadow: 0 8px 32px rgba(0,0,0,0.10);
+    --shadow-sm: 0 2px 12px rgba(0,0,0,0.07);
+    --radius: 18px;
+    --line-height: 38px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Assistant', 'Heebo', Arial, sans-serif;
+    background: var(--paper);
+    min-height: 100vh;
+    direction: rtl;
+    overflow-x: hidden;
+  }
+
+  /* ===== NOTEBOOK LINES BACKGROUND ===== */
+  .notebook-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background-color: var(--paper);
+    background-image:
+      linear-gradient(var(--line-color) 1px, transparent 1px),
+      linear-gradient(90deg, #e8c5c5 2px, transparent 2px);
+    background-size: var(--line-height) var(--line-height), 100% 100%;
+    background-position: 0 8px, calc(100% - 60px) 0;
+  }
+
+  /* ===== MAIN LAYOUT ===== */
+  .app {
+    position: relative;
+    z-index: 1;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 32px 24px 80px;
+    min-height: 100vh;
+  }
+
+  /* ===== GLASS PANEL ===== */
+  .glass-panel {
+    background: var(--glass);
+    backdrop-filter: blur(16px) saturate(1.4);
+    -webkit-backdrop-filter: blur(16px) saturate(1.4);
+    border: 1.5px solid var(--glass-border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+
+  /* ===== HEADER ===== */
+  .course-header {
+    padding: 32px 36px 28px;
+    margin-bottom: 0;
+    border-radius: var(--radius) var(--radius) 0 0;
+    background: rgba(255,255,255,0.7);
+    border: 1.5px solid var(--glass-border);
+    border-bottom: none;
+    box-shadow: var(--shadow-sm);
+    position: relative;
+    overflow: hidden;
+  }
+  .course-header::before {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    width: 180px; height: 180px;
+    background: radial-gradient(circle, var(--accent-yellow) 0%, transparent 70%);
+    opacity: 0.3;
+    transform: translate(40%, -40%);
+  }
+  .course-title {
+    font-family: 'Heebo', sans-serif;
+    font-size: 2.1rem;
+    font-weight: 900;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .course-subtitle {
+    font-size: 1rem;
+    color: var(--ink-light);
+    margin-top: 6px;
+    font-weight: 400;
+  }
+
+  /* ===== PROGRESS BAR ===== */
+  .progress-bar-wrap {
+    margin-top: 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .progress-bar-track {
+    flex: 1;
+    height: 8px;
+    background: rgba(0,0,0,0.08);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent-mint), var(--accent-lavender));
+    border-radius: 99px;
+    transition: width 0.5s cubic-bezier(.4,0,.2,1);
+  }
+  .progress-label {
+    font-size: 0.82rem;
+    color: var(--ink-light);
+    white-space: nowrap;
+    font-weight: 600;
+  }
+
+  /* ===== MODULE NAV DOTS ===== */
+  .module-nav {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+  .module-dot {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    background: rgba(0,0,0,0.08);
+    color: var(--ink-light);
+    font-size: 0.7rem;
+    font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: all 0.22s;
+  }
+  .module-dot.active {
+    background: var(--ink);
+    color: white;
+    border-color: var(--ink);
+    transform: scale(1.15);
+  }
+  .module-dot.done {
+    background: var(--accent-mint);
+    color: white;
+    border-color: var(--accent-mint);
+  }
+  .module-dot:hover:not(.active) {
+    border-color: var(--ink);
+    transform: scale(1.08);
+  }
+
+  /* ===== MODULE PANEL ===== */
+  .module-panel {
+    background: rgba(255,255,255,0.62);
+    border: 1.5px solid var(--glass-border);
+    border-top: none;
+    border-radius: 0 0 var(--radius) var(--radius);
+    box-shadow: var(--shadow);
+    padding: 36px;
+    min-height: 480px;
+    position: relative;
+    animation: fadeSlide 0.35s ease;
+  }
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .module-title-bar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+  .module-icon {
+    font-size: 2rem;
+    line-height: 1;
+  }
+  .module-title {
+    font-family: 'Heebo', sans-serif;
+    font-size: 1.55rem;
+    font-weight: 800;
+    color: var(--ink);
+  }
+  .module-number {
+    font-size: 0.82rem;
+    color: var(--ink-light);
+    font-weight: 400;
+    margin-top: 2px;
+  }
+
+  /* ===== CONTENT BLOCKS ===== */
+  .section-block {
+    margin-bottom: 28px;
+    animation: fadeSlide 0.4s ease both;
+  }
+
+  .section-heading {
+    font-family: 'Heebo', sans-serif;
+    font-size: 1.08rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-heading::before {
+    content: '';
+    display: inline-block;
+    width: 4px;
+    height: 18px;
+    background: var(--accent-lavender);
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  /* Definition block */
+  .definition-box {
+    background: rgba(255,255,255,0.8);
+    border-right: 4px solid var(--accent-mint);
+    border-radius: 10px;
+    padding: 18px 20px;
+    font-size: 1.05rem;
+    color: var(--ink);
+    line-height: 1.7;
+    box-shadow: var(--shadow-sm);
+    position: relative;
+  }
+  .definition-box::before {
+    content: '❝';
+    position: absolute;
+    top: -10px;
+    right: 12px;
+    font-size: 2rem;
+    color: var(--accent-mint);
+    opacity: 0.6;
+    line-height: 1;
+  }
+
+  /* Two columns */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .col-card {
+    background: rgba(255,255,255,0.75);
+    border-radius: 12px;
+    padding: 18px 20px;
+    border: 1.5px solid rgba(255,255,255,0.9);
+    box-shadow: var(--shadow-sm);
+  }
+  .col-card-title {
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--ink);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .tag-pill {
+    background: var(--accent-yellow);
+    color: var(--ink);
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 99px;
+  }
+  .col-card p {
+    font-size: 0.93rem;
+    color: var(--ink-light);
+    line-height: 1.65;
+  }
+
+  /* Output highlight */
+  .output-box {
+    background: linear-gradient(135deg, rgba(167,139,250,0.12), rgba(78,205,196,0.10));
+    border: 1.5px solid rgba(167,139,250,0.35);
+    border-radius: 12px;
+    padding: 18px 20px;
+    font-size: 0.97rem;
+    color: var(--ink);
+    line-height: 1.7;
+    position: relative;
+  }
+  .output-badge {
+    display: inline-block;
+    background: var(--accent-lavender);
+    color: white;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 99px;
+    margin-bottom: 10px;
+  }
+
+  /* Did you know */
+  .did-you-know-box {
+    background: linear-gradient(135deg, #fff9db, #fffbef);
+    border: 2px solid var(--accent-yellow);
+    border-radius: 14px;
+    padding: 20px 24px;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    box-shadow: var(--shadow-sm);
+  }
+  .did-you-know-icon {
+    font-size: 2.4rem;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .did-you-know-text {
+    font-size: 1.02rem;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.65;
+  }
+  /* MARKER highlight */
+  mark.yellow { background: var(--accent-yellow); padding: 1px 4px; border-radius: 3px; color: var(--ink); font-style: normal; }
+  mark.pink   { background: var(--accent-pink);   padding: 1px 4px; border-radius: 3px; color: white; font-style: normal; }
+  mark.mint   { background: var(--accent-mint);   padding: 1px 4px; border-radius: 3px; color: white; font-style: normal; }
+
+  /* Three reasons */
+  .reasons-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+  .reason-card {
+    background: rgba(255,255,255,0.82);
+    border-radius: 14px;
+    padding: 20px 18px;
+    text-align: center;
+    box-shadow: var(--shadow-sm);
+    border: 1.5px solid rgba(255,255,255,0.9);
+    transition: transform 0.2s;
+  }
+  .reason-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+  .reason-card-icon { font-size: 2rem; margin-bottom: 10px; }
+  .reason-card-title {
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--ink);
+    margin-bottom: 8px;
+  }
+  .reason-card p { font-size: 0.86rem; color: var(--ink-light); line-height: 1.6; }
+
+  /* Steps */
+  .steps-list { display: flex; flex-direction: column; gap: 14px; }
+  .step-item {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    background: rgba(255,255,255,0.78);
+    border-radius: 12px;
+    padding: 16px 20px;
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    transition: all 0.22s;
+    border: 1.5px solid rgba(255,255,255,0.9);
+  }
+  .step-item:hover { box-shadow: var(--shadow); transform: translateX(-4px); }
+  .step-num {
+    width: 34px;
+    height: 34px;
+    background: var(--ink);
+    color: white;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800;
+    font-size: 0.95rem;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .step-content { flex: 1; }
+  .step-title { font-weight: 700; font-size: 1rem; color: var(--ink); margin-bottom: 4px; }
+  .step-body { font-size: 0.9rem; color: var(--ink-light); line-height: 1.6; display: none; margin-top: 8px; }
+  .step-item.expanded .step-body { display: block; }
+  .step-item.expanded .step-num { background: var(--accent-mint); }
+  .step-toggle { color: var(--ink-light); font-size: 1.1rem; margin-top: 6px; transition: transform 0.2s; }
+  .step-item.expanded .step-toggle { transform: rotate(180deg); }
+
+  /* Brand elements */
+  .brand-elements-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .brand-el {
+    background: rgba(255,255,255,0.8);
+    border-radius: 10px;
+    padding: 14px 18px;
+    box-shadow: var(--shadow-sm);
+    border-right: 3px solid var(--accent-lavender);
+  }
+  .brand-el-num { font-size: 0.7rem; font-weight: 700; color: var(--accent-lavender); margin-bottom: 4px; }
+  .brand-el-title { font-weight: 700; font-size: 0.97rem; color: var(--ink); margin-bottom: 4px; }
+  .brand-el-q { font-size: 0.85rem; color: var(--ink-light); line-height: 1.55; }
+
+  /* Example comparison */
+  .comparison-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 8px; }
+  .brand-example {
+    background: rgba(255,255,255,0.82);
+    border-radius: 12px;
+    padding: 18px 20px;
+    box-shadow: var(--shadow-sm);
+    border: 1.5px solid rgba(255,255,255,0.9);
+  }
+  .brand-example-name {
+    font-weight: 800;
+    font-size: 1rem;
+    color: var(--ink);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .brand-example-name .dot {
+    width: 10px; height: 10px; border-radius: 50%; background: var(--accent-orange);
+  }
+  .brand-example p { font-size: 0.9rem; color: var(--ink-light); line-height: 1.65; }
+  .comparison-lesson {
+    grid-column: 1/-1;
+    background: var(--ink);
+    color: white;
+    border-radius: 10px;
+    padding: 14px 20px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  /* Audience layers */
+  .audience-layers { display: flex; flex-direction: column; gap: 0; }
+  .layer-item {
+    display: flex;
+    gap: 0;
+    position: relative;
+  }
+  .layer-line {
+    width: 3px;
+    background: linear-gradient(to bottom, var(--accent-mint), var(--accent-lavender));
+    border-radius: 2px;
+    margin-left: 18px;
+    flex-shrink: 0;
+  }
+  .layer-content {
+    background: rgba(255,255,255,0.8);
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin-bottom: 12px;
+    margin-right: 0;
+    flex: 1;
+    box-shadow: var(--shadow-sm);
+    border: 1.5px solid rgba(255,255,255,0.9);
+    position: relative;
+  }
+  .layer-content::before {
+    content: '';
+    position: absolute;
+    right: -8px;
+    top: 14px;
+    width: 10px; height: 10px;
+    background: var(--accent-mint);
+    border-radius: 50%;
+    border: 2px solid white;
+  }
+  .layer-title { font-weight: 700; font-size: 0.97rem; color: var(--ink); margin-bottom: 4px; }
+  .layer-body { font-size: 0.9rem; color: var(--ink-light); line-height: 1.6; }
+
+  /* Exercise */
+  .exercise-box {
+    background: linear-gradient(135deg, rgba(255,107,157,0.07), rgba(255,154,60,0.07));
+    border: 2px dashed var(--accent-pink);
+    border-radius: 14px;
+    padding: 22px 24px;
+    margin-bottom: 8px;
+  }
+  .exercise-label {
+    display: inline-block;
+    background: var(--accent-pink);
+    color: white;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 99px;
+    margin-bottom: 12px;
+  }
+  .exercise-instructions {
+    font-size: 0.97rem;
+    color: var(--ink);
+    line-height: 1.7;
+    margin-bottom: 14px;
+  }
+  .version-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .version-card {
+    background: rgba(255,255,255,0.85);
+    border-radius: 10px;
+    padding: 14px 18px;
+    border: 1.5px solid rgba(255,255,255,0.9);
+    box-shadow: var(--shadow-sm);
+  }
+  .version-label { font-size: 0.72rem; font-weight: 700; color: var(--ink-light); margin-bottom: 6px; }
+  .version-text { font-size: 0.92rem; color: var(--ink); line-height: 1.65; }
+  .original-text {
+    background: rgba(255,255,255,0.82);
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-size: 0.95rem;
+    color: var(--ink);
+    line-height: 1.65;
+    border: 1.5px solid rgba(0,0,0,0.08);
+    margin-bottom: 14px;
+    font-style: italic;
+  }
+  .exercise-reflection {
+    font-size: 0.88rem;
+    color: var(--ink-light);
+    font-style: italic;
+    border-right: 3px solid var(--accent-orange);
+    padding-right: 12px;
+  }
+
+  /* User text area */
+  .user-input-area {
+    width: 100%;
+    min-height: 90px;
+    border: 1.5px solid rgba(0,0,0,0.1);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-family: 'Assistant', sans-serif;
+    font-size: 0.95rem;
+    color: var(--ink);
+    background: rgba(255,255,255,0.9);
+    resize: vertical;
+    direction: rtl;
+    outline: none;
+    transition: border-color 0.2s;
+    margin-bottom: 8px;
+  }
+  .user-input-area:focus { border-color: var(--accent-lavender); }
+
+  /* ===== NAV BUTTONS ===== */
+  .nav-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 36px;
+    padding-top: 24px;
+    border-top: 1.5px solid rgba(0,0,0,0.07);
+    gap: 12px;
+  }
+  .nav-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--ink);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 11px 24px;
+    font-family: 'Assistant', sans-serif;
+    font-size: 0.97rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-decoration: none;
+  }
+  .nav-btn:hover { background: #2d3748; transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.18); }
+  .nav-btn.secondary {
+    background: transparent;
+    color: var(--ink);
+    border: 2px solid rgba(0,0,0,0.15);
+  }
+  .nav-btn.secondary:hover { background: rgba(0,0,0,0.05); border-color: var(--ink); }
+  .nav-btn:disabled { opacity: 0.35; cursor: default; transform: none; box-shadow: none; }
+  .module-counter {
+    font-size: 0.88rem;
+    color: var(--ink-light);
+    font-weight: 600;
+  }
+
+  /* ===== COMPLETION SCREEN ===== */
+  .completion-screen {
+    text-align: center;
+    padding: 48px 24px;
+    display: none;
+  }
+  .completion-screen.visible { display: block; }
+  .completion-emoji { font-size: 4rem; margin-bottom: 20px; }
+  .completion-title {
+    font-family: 'Heebo', sans-serif;
+    font-size: 2rem;
+    font-weight: 900;
+    color: var(--ink);
+    margin-bottom: 12px;
+  }
+  .completion-subtitle { font-size: 1.05rem; color: var(--ink-light); margin-bottom: 28px; line-height: 1.7; }
+  .restart-btn {
+    background: var(--accent-mint);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    padding: 13px 30px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'Assistant', sans-serif;
+    transition: all 0.2s;
+  }
+  .restart-btn:hover { background: #3ab5ad; transform: translateY(-2px); }
+
+  /* ===== LINE DRAWING DECORATIONS (SVG) ===== */
+  .deco-svg {
+    position: absolute;
+    opacity: 0.15;
+    pointer-events: none;
+  }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 640px) {
+    .two-col, .reasons-grid, .brand-elements-grid, .comparison-wrap, .version-pair {
+      grid-template-columns: 1fr;
+    }
+    .module-panel { padding: 24px 20px; }
+    .course-header { padding: 24px 20px; }
+    .course-title { font-size: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+<div class="notebook-bg"></div>
+
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="course-header glass-panel" style="border-radius: 18px 18px 0 0; border: 1.5px solid var(--glass-border); border-bottom: none; background: rgba(255,255,255,0.7);">
+
+    <!-- Decorative SVG -->
+    <svg class="deco-svg" style="top:10px;left:20px;width:140px;height:120px;" viewBox="0 0 140 120">
+      <path d="M10,60 Q40,20 80,50 T130,40" stroke="#a78bfa" stroke-width="2.5" fill="none" stroke-dasharray="6,4"/>
+      <circle cx="80" cy="50" r="5" fill="#ffd93d"/>
+      <path d="M20,90 Q60,70 100,85" stroke="#4ecdc4" stroke-width="2" fill="none"/>
+    </svg>
+
+    <h1 class="course-title">אפיון שפה ✍️</h1>
+    <p class="course-subtitle">לומדה אינטראקטיבית לסטודנטים לטכנולוגיות למידה</p>
+
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-track">
+        <div class="progress-bar-fill" id="progressFill" style="width:0%"></div>
+      </div>
+      <span class="progress-label" id="progressLabel">0 / 6 מודולים</span>
+    </div>
+
+    <div class="module-nav" id="moduleNav"></div>
+  </div>
+
+  <!-- MODULE CONTENT -->
+  <div class="module-panel" id="modulePanel">
+    <div id="moduleContent"></div>
+    <div class="nav-row" id="navRow">
+      <button class="nav-btn secondary" id="btnPrev" onclick="goModule(-1)">← הקודם</button>
+      <span class="module-counter" id="moduleCounter"></span>
+      <button class="nav-btn" id="btnNext" onclick="goModule(1)">הבא ←</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const MODULES = [
+  {
+    id: 1, icon: "📖", title: "מה זה אפיון שפה?",
+    render: () => `
+      <div class="section-block">
+        <div class="section-heading">הגדרה</div>
+        <div class="definition-box">
+          אפיון שפה הוא <mark class="mint">תהליך קצר ומובנה</mark> שבסופו מגדירים את השפה שבה ידבר המותג עם המשתמשים שלו <mark class="yellow">בכל הממשקים הדיגיטליים</mark>.
+        </div>
+      </div>
+      <div class="section-block">
+        <div class="section-heading">שני עמודי התווך</div>
+        <div class="two-col">
+          <div class="col-card">
+            <div class="col-card-title">תוכן <span class="tag-pill">על מה</span></div>
+            <p>המסרים העיקריים שיועברו למשתמשים, מה להדגיש כדי <mark class="yellow">להניע אותם לפעולה</mark>, ואיך לגרום להם להרגיש טוב עם עצמם ועם המותג.</p>
+          </div>
+          <div class="col-card">
+            <div class="col-card-title">אופי <span class="tag-pill">איך</span></div>
+            <p>הטון של המותג: מידת הרשמיות, מידת ההומור, שימוש בסלנג, <mark class="yellow">קצב הדיבור</mark> ועוד.</p>
+          </div>
+        </div>
+      </div>
+      <div class="section-block">
+        <div class="section-heading">התוצר שמתקבל</div>
+        <div class="output-box">
+          <div class="output-badge">📄 מסמך אפיון שפה</div>
+          <p>מסמך עבודה שיאפשר לכם להתחיל לכתוב מיקרו-קופי. הוא רק ההתחלה — מרגע שסיימנו להכין אותו, אנחנו כותבים <strong>כאילו אנחנו המותג</strong>.</p>
+        </div>
+      </div>`
+  },
+  {
+    id: 2, icon: "💡", title: "למה זה חשוב?",
+    render: () => `
+      <div class="section-block">
+        <div class="did-you-know-box">
+          <div class="did-you-know-icon">🔬</div>
+          <div class="did-you-know-text">
+            <strong>הידעת?</strong> מחקרים מוכיחים שבני אדם מגיבים למחשבים ולממשקים דיגיטליים <mark class="yellow">על פי נורמות חברתיות אנושיות</mark> — בדיוק כמו שהם מגיבים לאנשים!
+          </div>
+        </div>
+      </div>
+      <div class="section-block">
+        <div class="section-heading">3 סיבות קריטיות</div>
+        <div class="reasons-grid">
+          <div class="reason-card">
+            <div class="reason-card-icon">🤝</div>
+            <div class="reason-card-title">בניית אמון</div>
+            <p>ממשק שמשדר חדשנות בעיצוב אבל השפה שלו מיושנת? <mark class="yellow">המשתמשים יאבדו אמון</mark>. אפיון השפה מבטיח שהמילים יתמכו בערכים.</p>
+          </div>
+          <div class="reason-card">
+            <div class="reason-card-icon">🎯</div>
+            <div class="reason-card-title">הנעה לפעולה</div>
+            <p>כאשר השפה מאופיינת נכון, כל מילה הופכת <mark class="yellow">לממוקדת ומשפיעה</mark>. ההנעה לפעולה הופכת לפשוטה ואפקטיבית יותר.</p>
+          </div>
+          <div class="reason-card">
+            <div class="reason-card-icon">🪞</div>
+            <div class="reason-card-title">עקביות</div>
+            <p>בלי אפיון שפה, כל כותב כותב לפי הסגנון שלו. התוצאה: ממשק <mark class="yellow">שנראה כאילו כתבו אותו עשרה אנשים שונים</mark>.</p>
+          </div>
+        </div>
+      </div>`
+  },
+  {
+    id: 3, icon: "🗺️", title: "שלבי אפיון השפה",
+    render: () => `
+      <div class="section-block">
+        <div class="section-heading">4 שלבים לאפיון שפה מוצלח — לחצו על שלב לפתיחה</div>
+        <div class="steps-list">
+          ${[
+            {num:1, title:"קריאת מסמכי מיתוג ואפיון קיימים", body:"מוצאים מידע יסודי על המותג: הגדרת חזון ומשימה, הגדרת ערכים, תיאור אישיות (אם המותג היה בן אדם, הוא היה...)"},
+            {num:2, title:"הקשבה לקהל היעד", body:"מחלצים מדברים שאמרו קהל היעד: ציטוטים טובים, מונחים אותנטיים, מילים חוזרות, מניעים וחסמים."},
+            {num:3, title:"ריאיון עם אנשי מפתח", body:"ריאיון שאורך בדרך כלל כ-3 שעות. מומלץ מאוד לערוך עם כל אנשי המפתח יחד — לא בנפרד — כדי ליישב סתירות במקום."},
+            {num:4, title:"הפקת מסמך אפיון שפה", body:"מסמך עבודה שמרכז ומארגן את המידע. מורכב משני חלקים: אפיון המותג + אפיון המניעים והחסמים של קהל היעד."}
+          ].map(s => `
+          <div class="step-item" onclick="toggleStep(this)">
+            <div class="step-num">${s.num}</div>
+            <div class="step-content">
+              <div class="step-title">${s.title}</div>
+              <div class="step-body">${s.body}</div>
+            </div>
+            <div class="step-toggle">▾</div>
+          </div>`).join('')}
+        </div>
+      </div>`
+  },
+  {
+    id: 4, icon: "🏷️", title: "אפיון המותג",
+    render: () => `
+      <div class="section-block">
+        <div class="section-heading">6 אלמנטים לאפיון המותג</div>
+        <div class="brand-elements-grid">
+          ${[
+            {num:"01", title:"חזון ומשימה", q:"מהו השינוי שהמותג רוצה לקדם בעולם?"},
+            {num:"02", title:"ערכים", q:"מהם 5 הערכים הכי חשובים? (כנרת ממליצה על רשימת 108 ערכים)"},
+            {num:"03", title:"אישיות", q:"אם המותג היה בן אדם — מה הוא היה לובש? איך הוא מדבר?"},
+            {num:"04", title:"מערכת יחסים", q:"מה מערכת היחסים שרוצים לבנות? חברים? מנטור? הורה-ילד?"},
+            {num:"05", title:"יתרון מתחרים", q:"למה יבחרו בנו ולא במישהו אחר?"},
+            {num:"06", title:"קהל יעד", q:"מי הם? מה הם רוצים? ממה הם מפחדים?"}
+          ].map(e => `
+          <div class="brand-el">
+            <div class="brand-el-num">${e.num}</div>
+            <div class="brand-el-title">${e.title}</div>
+            <div class="brand-el-q">${e.q}</div>
+          </div>`).join('')}
+        </div>
+      </div>
+      <div class="section-block">
+        <div class="section-heading">דוגמה: אותו מסר, אישיות שונה</div>
+        <div class="comparison-wrap">
+          <div class="brand-example">
+            <div class="brand-example-name"><div class="dot"></div>Nike</div>
+            <p>גרסה נחרצת ומאתגרת — <mark class="yellow">קצרה, ישירה</mark>, עם תחושה של אתגר. לא מחמיאה — מאתגרת.</p>
+          </div>
+          <div class="brand-example">
+            <div class="brand-example-name"><div class="dot" style="background:var(--accent-lavender)"></div>J. Peterman</div>
+            <p>גרסה סיפורית ועשירה — <mark class="yellow">מלאה בפרטים, צבעונית</mark>, כאילו כותב לך חבר ותיק ומרתק.</p>
+          </div>
+          <div class="comparison-lesson">
+            💡 אותו מידע — שתי אישיויות שונות לחלוטין. השפה היא <mark class="yellow" style="color:var(--ink)">הפנים</mark> של המותג.
+          </div>
+        </div>
+      </div>`
+  },
+  {
+    id: 5, icon: "👥", title: "אפיון קהל היעד",
+    render: () => `
+      <div class="section-block">
+        <div class="section-heading">4 שכבות להכרת הקהל</div>
+        <div class="audience-layers">
+          ${[
+            {title:"פרופיל דמוגרפי 📋", body:"גיל, מגדר, מעמד כלכלי, מיקום גיאוגרפי — ה-WHO הבסיסי. לריעצ: דבר בסלנג. לרגובמ: תן יותר הסברים."},
+            {title:"צרכים ותסכולים 😤", body:"מה הבעיה שהם חווים? מה מכאיב להם? מה מקשה על חייהם? התוצרים שלך אמורים לתת מענה לזה."},
+            {title:"חלומות ותקוות ✨", body:"מה הם רוצים להשיג? מה יגרום להם ללחוץ על כפתור ההרשמה? דברו לחלומות — לא רק לצרכים!"},
+            {title:"חסמים והתנגדויות 🚧", body:"מה מונע מהם להשתמש? מה הספקות שלהם? אל תתעלמו מהם — התמודדו איתם ישירות בטקסט!"}
+          ].map(l => `
+          <div class="layer-item">
+            <div class="layer-line"></div>
+            <div class="layer-content">
+              <div class="layer-title">${l.title}</div>
+              <div class="layer-body">${l.body}</div>
+            </div>
+          </div>`).join('')}
+        </div>
+      </div>`
+  },
+  {
+    id: 6, icon: "✏️", title: "תרגול מעשי",
+    render: () => `
+      <div class="section-block">
+        <div class="exercise-box">
+          <div class="exercise-label">תרגיל 1</div>
+          <div class="exercise-instructions">קראו את שתי הגרסאות הבאות. הן מתארות את <strong>אותו שירות</strong> — ביטוח רכב. זהו: מה האישיות של כל אחד? מה הערכים שלו?</div>
+          <div class="version-pair">
+            <div class="version-card">
+              <div class="version-label">גרסה א׳ — חברת ביטוח ותיקה</div>
+              <div class="version-text">הגן על הרכב שלך עם ביטוח מקיף. פירעת בזמן, אנחנו לצידך. תנאים מלאים באתר.</div>
+            </div>
+            <div class="version-card">
+              <div class="version-label">גרסה ב׳ — סטארטאפ ביטוח</div>
+              <div class="version-text">מחר אתה יוצא לדרך. ואנחנו? אנחנו כבר שם.</div>
+            </div>
+          </div>
+          <div style="margin-bottom:8px;font-size:0.9rem;font-weight:600;color:var(--ink);">✍️ הרשמות שלכם:</div>
+          <textarea class="user-input-area" placeholder="מה אישיות גרסה א׳? מה אישיות גרסה ב׳?"></textarea>
+          <div class="exercise-reflection">עצרו ושאלו: מה הרגשתם? איזו חברה הייתם בוחרים — ולמה?</div>
+        </div>
+      </div>
+      <div class="section-block">
+        <div class="exercise-box">
+          <div class="exercise-label">תרגיל 2</div>
+          <div class="exercise-instructions">קחו את המשפט הבא וכתבו אותו בשלוש גרסאות: <mark class="mint">רשמי</mark>, <mark class="yellow">ידידותי</mark>, ו<mark class="pink">משחקי</mark>.</div>
+          <div class="original-text">💳 הזן את פרטי כרטיס האשראי שלך להשלמת הרכישה.</div>
+          <textarea class="user-input-area" placeholder="גרסה רשמית:&#10;גרסה ידידותית:&#10;גרסה משחקית:"></textarea>
+          <div class="exercise-reflection">שימו לב: אותו מידע — תחושה שונה לחלוטין. איזו גרסה מתאימה לאיזה מותג?</div>
+        </div>
+      </div>
+      <div style="text-align:center;margin-top:24px;">
+        <button onclick="completeAll()" class="nav-btn" style="background:var(--accent-mint);padding:14px 36px;font-size:1.05rem;">
+          🎉 סיימתי את הלומדה!
+        </button>
+      </div>`
+  }
+];
+
+let current = 0;
+let done = new Set();
+
+function renderNav() {
+  const nav = document.getElementById('moduleNav');
+  nav.innerHTML = MODULES.map((m, i) => `
+    <div class="module-dot ${i === current ? 'active' : ''} ${done.has(i) && i !== current ? 'done' : ''}"
+      onclick="jumpTo(${i})" title="${m.title}">${i + 1}</div>
+  `).join('');
+}
+
+function updateProgress() {
+  const pct = Math.round(((done.size) / MODULES.length) * 100);
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = `${done.size} / ${MODULES.length} מודולים`;
+}
+
+function renderModule() {
+  const m = MODULES[current];
+  const html = `
+    <div class="module-title-bar">
+      <div class="module-icon">${m.icon}</div>
+      <div>
+        <div class="module-title">${m.title}</div>
+        <div class="module-number">מודול ${m.id} מתוך ${MODULES.length}</div>
+      </div>
+    </div>
+    ${m.render()}
+  `;
+  document.getElementById('moduleContent').innerHTML = html;
+  document.getElementById('moduleCounter').textContent = `${current + 1} / ${MODULES.length}`;
+  document.getElementById('btnPrev').disabled = current === 0;
+  document.getElementById('btnNext').textContent = current === MODULES.length - 1 ? 'סיום ←' : 'הבא ←';
+  // Re-render nav
+  renderNav();
+  updateProgress();
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+function goModule(dir) {
+  done.add(current);
+  const next = current + dir;
+  if (next < 0 || next >= MODULES.length) return;
+  current = next;
+  renderModule();
+}
+
+function jumpTo(i) {
+  done.add(current);
+  current = i;
+  renderModule();
+}
+
+function toggleStep(el) {
+  el.classList.toggle('expanded');
+}
+
+function completeAll() {
+  MODULES.forEach((_, i) => done.add(i));
+  updateProgress();
+  document.getElementById('moduleContent').innerHTML = `
+    <div style="text-align:center;padding:48px 24px;">
+      <div style="font-size:4rem;margin-bottom:20px;">🎓</div>
+      <h2 style="font-family:'Heebo',sans-serif;font-size:2rem;font-weight:900;color:var(--ink);margin-bottom:12px;">כל הכבוד!</h2>
+      <p style="font-size:1.05rem;color:var(--ink-light);line-height:1.7;max-width:480px;margin:0 auto 28px;">
+        סיימתם את הלומדה בנושא אפיון שפה. עכשיו יש לכם את הכלים להתחיל לבנות מסמך אפיון שפה בעצמכם.<br><br>
+        זכרו: <mark class="yellow">הפשה ןויפא ךמסמ — ולש ותלחתה קר אוה</mark>. הדובעה האמיתית מתחילה כשמתחילים לכתוב לפיו.
+      </p>
+      <button onclick="restart()" class="restart-btn">חזור להתחלה 🔄</button>
+    </div>
+  `;
+  document.getElementById('navRow').style.display = 'none';
+  document.getElementById('progressFill').style.width = '100%';
+  document.getElementById('progressLabel').textContent = '6 / 6 מודולים ✓';
+  renderNav();
+}
+
+function restart() {
+  current = 0;
+  done = new Set();
+  document.getElementById('navRow').style.display = '';
+  renderModule();
+}
+
+// Init
+renderModule();
+</script>
+</body>
+</html>
